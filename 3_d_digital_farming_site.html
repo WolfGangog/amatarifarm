@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Amatari Farm Ltd — Dashboard</title>
+    <meta name="description" content="Amatari Farm Ltd - Interactive 3D digital farming demo with Three.js, real-time crop monitoring and analytics." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'><rect fill='%2300b37e' width='44' height='44' rx='8'/><circle cx='22' cy='22' r='6' fill='%23fff' opacity='0.8'/><path d='M22 16v12M16 22h12' stroke='%23fff' stroke-width='2' stroke-linecap='round'/></svg>">
+    <style>
+    :root{
+      --bg:#f6fbf8; --card:#ffffff; --accent:#00b37e; --muted:#6b7280; --glass: rgba(255,255,255,0.6);
+    }
+    [data-theme="dark"]{--bg:#0b0f12;--card:rgba(255,255,255,0.04);--accent:#3ee7b1;--muted:#9aa4ad;--glass: rgba(255,255,255,0.03)}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    html,body{height:100%;margin:0;background:var(--bg);color:var(--muted)}
+    .app{display:grid;grid-template-columns:320px 1fr;min-height:100vh}
+    /* Sidebar */
+    .sidebar{padding:18px;gap:12px;background:linear-gradient(180deg, rgba(255,255,255,0.6), rgba(255,255,255,0.4));backdrop-filter:blur(6px);overflow-y:auto}
+    [data-theme="dark"] .sidebar{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01))}
+    .brand{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#2fb1ff);box-shadow:0 6px 18px rgba(2,6,23,0.12)}
+    .title{font-weight:700;color:var(--muted)}
+    .menu{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+    .menu button{background:transparent;border:0;padding:10px;border-radius:8px;text-align:left;color:var(--muted);cursor:pointer;transition:background 0.2s}
+    .menu button:hover{background:var(--glass)}
+    .menu button.active{background:var(--accent);color:#fff}
+    .card{background:var(--card);padding:12px;border-radius:14px;box-shadow:0 6px 18px rgba(2,6,23,0.06)}
+    .small{font-size:13px}
+
+    /* Top controls */
+    header.topbar{display:flex;justify-content:space-between;align-items:center;padding:18px}
+    .controls{display:flex;gap:12px;align-items:center}
+    .toggle{display:inline-flex;align-items:center;gap:8px}
+    .toggle input{display:none}
+    .pill{padding:8px 12px;border-radius:999px;background:var(--card);cursor:pointer;transition:background 0.2s}
+    .pill:hover{background:var(--glass)}
+    .pill.active{background:var(--accent);color:#fff}
+    [data-theme="dark"] .pill{
+      background:rgba(62,231,177,0.1);
+      border:1px solid var(--accent);
+      box-shadow:0 0 12px rgba(62,231,177,0.4);
+      color:var(--accent);
+      transition:all 0.2s
+    }
+    [data-theme="dark"] .pill:hover{
+      background:rgba(62,231,177,0.2);
+      box-shadow:0 0 20px rgba(62,231,177,0.6);
+    }
+
+    /* Canvas area */
+    .stage{position:relative;overflow:hidden}
+    #three{width:100%;height:72vh;display:block}
+    .overlay{position:absolute;right:22px;top:22px;display:flex;flex-direction:column;gap:12px}
+    .overlay .panel{min-width:240px}
+
+    /* bottom analytics */
+    .bottom{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:18px}
+    .stat{display:flex;flex-direction:column;gap:6px}
+
+    /* crop selector */
+    .crop-selector{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .crop-btn{padding:10px;border-radius:8px;border:2px solid transparent;background:var(--glass);cursor:pointer;text-align:center;font-weight:600;font-size:12px;transition:all 0.2s}
+    .crop-btn:hover{border-color:var(--accent)}
+    .crop-btn.selected{background:var(--accent);color:#fff;border-color:var(--accent)}
+    [data-theme="dark"] .crop-btn{
+      background:rgba(62,231,177,0.08);
+      border-color:rgba(62,231,177,0.3);
+      color:var(--accent);
+    }
+    [data-theme="dark"] .crop-btn:hover{
+      border-color:var(--accent);
+      background:rgba(62,231,177,0.15);
+      box-shadow:0 0 12px rgba(62,231,177,0.3);
+    }
+    [data-theme="dark"] .crop-btn.selected{
+      background:var(--accent);
+      box-shadow:0 0 20px rgba(62,231,177,0.6);
+    }
+
+    /* growth bar */
+    .growth-bar{display:flex;align-items:center;gap:8px;margin-top:8px}
+    .growth-track{flex:1;height:8px;background:var(--glass);border-radius:8px;overflow:hidden}
+    .growth-fill{height:100%;background:linear-gradient(90deg,var(--accent),#00d084);transition:width 0.3s ease}
+    .growth-pct{font-weight:700;font-size:12px;min-width:40px;text-align:right}
+
+    /* responsive */
+    @media(max-width:900px){.app{grid-template-columns:1fr}.sidebar{display:none}.bottom{grid-template-columns:1fr}}
+
+    /* micro styles */
+    .h1{font-size:18px;font-weight:700;color:var(--muted)}
+    .muted{color:var(--muted);font-size:13px}
+    .kpi{font-weight:800;font-size:20px;color:var(--accent)}
+    .chip{display:inline-block;padding:6px 8px;border-radius:8px;background:var(--glass);font-size:13px}
+
+    /* drone video placeholder */
+    .drone{width:320px;height:180px;background:#0f1724;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#9aa4ad;flex-direction:column}
+
+    /* Plant feedback toast */
+    .plant-toast{
+      position:fixed;
+      left:50%;
+      top:18px;
+      transform:translateX(-50%) translateY(-8px);
+      background:linear-gradient(90deg,#002a1f,#004d36);
+      color:#e6fffa;
+      padding:10px 16px;
+      border-radius:999px;
+      box-shadow:0 8px 24px rgba(0,0,0,0.4);
+      opacity:0;
+      pointer-events:none;
+      transition:opacity .22s,transform .22s;
+      z-index:9999;
+      font-weight:600;
+    }
+    .plant-toast.show{
+      opacity:1;
+      transform:translateX(-50%) translateY(0);
+      box-shadow:0 12px 36px rgba(0,255,140,0.12);
+    }
+    [data-theme="dark"] .plant-toast{
+      background:linear-gradient(90deg,#003826,#002a1f);
+      text-shadow:0 0 8px rgba(62,231,177,0.5);
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo" aria-hidden></div>
+        <div>
+          <div class="title">Amatari Farm Ltd</div>
+          <div class="muted small">Smart farming dashboard</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="h1">Select Crop</div>
+        <div class="crop-selector">
+          <button class="crop-btn selected" data-crop="sweet-potato">🥔 Sweet Potato</button>
+          <button class="crop-btn" data-crop="plantain">🍌 Plantain</button>
+          <button class="crop-btn" data-crop="corn">🌽 Corn</button>
+          <button class="crop-btn" data-crop="yam">🟤 Yam</button>
+          <button class="crop-btn" data-crop="cassava">🌿 Cassava</button>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button class="pill" id="plantBtn">Plant Selected</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="h1">Growth Progress</div>
+        <div class="muted small" id="cropName">Sweet Potato</div>
+        <div class="growth-bar">
+          <div class="growth-track">
+            <div class="growth-fill" id="growthFill" style="width:15%"></div>
+          </div>
+          <div class="growth-pct" id="growthPct">15%</div>
+        </div>
+        <div class="muted small" style="margin-top:8px">Stage: <strong id="growthStage">Germination</strong></div>
+      </div>
+
+      <div class="card">
+        <div class="h1">Farm Status</div>
+        <div class="muted small">Last sync: <strong id="lastSync">—</strong></div>
+        <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+          <div class="chip">Irrigation: <strong id="irrigationState">OFF</strong></div>
+          <button class="pill" id="irrigationBtn">Toggle</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="h1">Quick Actions</div>
+        <div class="menu">
+          <button id="flyDrone">Fly drone</button>
+          <button id="capture">Capture image</button>
+          <button id="forecast">Run AI forecast</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="h1">Soil Health</div>
+        <div class="muted small">Moisture: <strong id="moisture">42%</strong></div>
+        <div style="height:8px;background:linear-gradient(90deg,#f0f9f5,#d1fae5);border-radius:8px;margin-top:8px;overflow:hidden">
+          <div id="moistureBar" style="height:100%;width:42%"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="h1">Theme</div>
+        <div class="controls">
+          <label class="toggle"><input type="checkbox" id="themeToggle"><span class="pill">Dark Mode</span></label>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="pill" id="backBtn" title="Back">← Back</button>
+          <div class="muted">3D Digital Farming — Real-time Growth Monitor</div>
+        </div>
+        <div class="controls" style="align-items:center;gap:16px">
+          <div id="userContainer" style="display:flex;align-items:center;gap:8px">
+            <div class="muted" id="userNameDisplay">Welcome, —</div>
+            <button class="pill" id="logoutBtn" title="Logout" style="padding:6px 10px">Logout</button>
+          </div>
+          <div class="muted">Weather: <strong id="weatherTxt">Sunny 25°C</strong></div>
+          <div class="muted">Time: <strong id="localTime">—</strong></div>
+        </div>
+      </header>
+
+      <section class="stage card" style="margin:18px;">
+        <canvas id="three"></canvas>
+       <!-- plant feedback toast -->
+       <div id="plantToast" class="plant-toast" aria-hidden="true"></div>
+        <div class="overlay">
+          <div class="card panel">
+            <div class="h1">Crop Data</div>
+            <div class="muted small" id="cropDataTxt">Height: <strong id="cropHeight">0.2m</strong></div>
+            <div class="muted small" style="margin-top:4px">Health: <strong id="cropHealth">95%</strong></div>
+            <div class="muted small" style="margin-top:4px">Planted: <strong id="plantedAt">—</strong></div>
+            <div class="muted small" style="margin-top:4px">Elapsed: <strong id="elapsed">—</strong></div>
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button class="pill" id="startDrone">Monitor</button>
+              <button class="pill" id="stopDrone">Pause</button>
+            </div>
+          </div>
+
+          <div class="card panel">
+            <div class="h1">AI Forecast</div>
+            <div class="muted small" id="forecastTxt">No forecast run</div>
+            <div style="margin-top:8px"><button class="pill" id="runForecast">Run Now</button></div>
+          </div>
+        </div>
+
+      </section>
+
+      <section class="bottom" style="padding-left:18px;padding-right:18px">
+        <div class="card stat">
+          <div class="h1">Current Crop</div>
+          <div class="kpi" id="topCrop">Sweet Potato</div>
+          <div class="muted small" id="daysToHarvest">Est. 120 days to harvest</div>
+        </div>
+        <div class="card stat">
+          <div class="h1">Water Usage</div>
+          <div class="kpi" id="waterUsage">1,240L</div>
+          <div class="muted small">Estimated daily usage</div>
+        </div>
+        <div class="card stat">
+          <div class="h1">Sun</div>
+          <div class="kpi" id="sunEnergy">3.2 kWh</div>
+          <div class="muted small">Solar generation (est) • Temp: <strong id="currentTemp">—</strong></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Three.js from CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.154.0/build/three.min.js"></script>
+  <script>
+    // Back button: go to previous page or fallback to login
+    (function(){
+      const back = document.getElementById('backBtn');
+      if (!back) return;
+      back.addEventListener('click', () => {
+        if (window.history.length > 1) {
+          window.history.back();
+        } else {
+          window.location.href = 'login.html';
+        }
+      });
+    })();
+
+    // show logged-in user's name at top and handle logout
+    function updateUserDisplay() {
+      const sessionStr = localStorage.getItem('amatariSession');
+      const storedUserStr = localStorage.getItem('amatariUser');
+      let displayName = 'Guest';
+      let pkgLabel = '';
+
+      try {
+        if (storedUserStr) {
+          const user = JSON.parse(storedUserStr);
+          if (user && user.fullname) displayName = user.fullname;
+          else if (user && user.email) displayName = user.email;
+          if (user && user.package) {
+            const p = String(user.package).trim().toLowerCase();
+            pkgLabel = ' (' + (p === 'premium' ? 'Premium' : 'Regular') + ')';
+          }
+        } else if (sessionStr) {
+          const session = JSON.parse(sessionStr);
+          if (session && session.email) displayName = session.email;
+        } else {
+          displayName = localStorage.getItem('rememberEmail') || 'Guest';
+        }
+      } catch (e) {
+        // ignore parse errors
+      }
+
+      const el = document.getElementById('userNameDisplay');
+      if (el) el.textContent = 'Welcome, ' + displayName + pkgLabel;
+    }
+
+    // logout handler: clear session and go to login
+    (function(){
+      const btn = document.getElementById('logoutBtn');
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        localStorage.removeItem('amatariSession');
+        // optional: do not remove user record, just session
+        window.location.href = 'login.html';
+      });
+    })();
+
+    // helper: format elapsed ms to "Xd Yh Zm"
+    function formatElapsed(ms) {
+      const days = Math.floor(ms / (24 * 3600 * 1000));
+      const hours = Math.floor((ms % (24 * 3600 * 1000)) / (3600 * 1000));
+      const mins = Math.floor((ms % (3600 * 1000)) / (60 * 1000));
+      return `${days}d ${hours}h ${mins}m`;
+    }
+
+    // --- Crop Data & Growth System ---
+    const crops = {
+      'sweet-potato': {
+        name: 'Sweet Potato',
+        color: 0x8B4513,
+        icon: '🥔',
+        harvestDays: 120,
+        maxHeight: 1.2,
+        stages: ['Germination', 'Sprouting', 'Growth', 'Maturation', 'Ready to Harvest']
+      },
+      'plantain': {
+        name: 'Plantain',
+        color: 0xD4AF37,
+        icon: '🍌',
+        harvestDays: 180,
+        maxHeight: 3.5,
+        stages: ['Germination', 'Young Plant', 'Growth', 'Flowering', 'Ready to Harvest']
+      },
+      'corn': {
+        name: 'Corn',
+        color: 0xFFD700,
+        icon: '🌽',
+        harvestDays: 90,
+        maxHeight: 2.5,
+        stages: ['Germination', 'Seedling', 'Growth', 'Flowering', 'Ready to Harvest']
+      },
+      'yam': {
+        name: 'Yam',
+        color: 0x8B6914,
+        icon: '🟤',
+        harvestDays: 150,
+        maxHeight: 1.8,
+        stages: ['Germination', 'Sprouting', 'Vine Growth', 'Tuber Development', 'Ready to Harvest']
+      },
+      'cassava': {
+        name: 'Cassava',
+        color: 0xA0522D,
+        icon: '🌿',
+        harvestDays: 240,
+        maxHeight: 2.2,
+        stages: ['Germination', 'Sprouting', 'Stem Growth', 'Root Development', 'Ready to Harvest']
+      }
+    };
+
+    const state = {
+      currentCrop: 'sweet-potato',
+      irrigation: false,
+      moisture: 42,
+      lastSync: new Date(),
+      weather: 'Loading Bayelsa weather...',
+      currentTemp: null,
+      cropGrowth: {
+        'sweet-potato': 0.15,
+        'plantain': 0.12,
+        'corn': 0.18,
+        'yam': 0.10,
+        'cassava': 0.08
+      },
+      cropHealth: {
+        'sweet-potato': 95,
+        'plantain': 88,
+        'corn': 92,
+        'yam': 87,
+        'cassava': 90
+      },
+      monitoring: false,
+      // planted timestamps per crop (ISO strings) — used to compute days-to-harvest
+      cropPlantedAt: {},
+      // whether that crop has been planted on the field (rows shown)
+      cropPlanted: {}
+    };
+
+    // --- persist / restore state to localStorage ---
+    function saveState() {
+      try {
+        const payload = {
+          cropPlanted: state.cropPlanted,
+          cropPlantedAt: state.cropPlantedAt,
+          cropGrowth: state.cropGrowth,
+          cropHealth: state.cropHealth,
+          moisture: state.moisture,
+          irrigation: state.irrigation,
+          currentCrop: state.currentCrop
+        };
+        localStorage.setItem('amatariState', JSON.stringify(payload));
+      } catch (e) {
+        console.warn('saveState failed', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('amatariState');
+        if (!raw) return false;
+        const obj = JSON.parse(raw);
+        if (obj.cropPlanted) {
+          for (const k of Object.keys(crops)) {
+            state.cropPlanted[k] = !!obj.cropPlanted[k];
+          }
+        }
+        if (obj.cropPlantedAt) {
+          for (const k of Object.keys(crops)) {
+            state.cropPlantedAt[k] = obj.cropPlantedAt[k] || null;
+          }
+        }
+        if (obj.cropGrowth) {
+          for (const k of Object.keys(crops)) {
+            if (typeof obj.cropGrowth[k] === 'number') state.cropGrowth[k] = obj.cropGrowth[k];
+          }
+        }
+        if (obj.cropHealth) {
+          for (const k of Object.keys(crops)) {
+            if (typeof obj.cropHealth[k] === 'number') state.cropHealth[k] = obj.cropHealth[k];
+          }
+        }
+        if (typeof obj.moisture === 'number') state.moisture = obj.moisture;
+        if (typeof obj.irrigation === 'boolean') state.irrigation = obj.irrigation;
+        if (obj.currentCrop) state.currentCrop = obj.currentCrop;
+        return true;
+      } catch (e) {
+        console.warn('loadState failed', e);
+        return false;
+      }
+    }
+
+    // initialize planted flags if no saved state
+    if (!loadState()) {
+      for (const key of Object.keys(crops)) {
+        state.cropPlanted[key] = false;
+        state.cropPlantedAt[key] = null;
+        state.cropGrowth[key] = 0;
+      }
+      saveState();
+    } else {
+      // if we restored state and current crop is planted, ensure 3D field is created later
+    }
+
+    // Map Open-Meteo weathercode to human text
+    function weatherCodeToText(code) {
+      const map = {
+        0: 'Clear',
+        1: 'Mainly clear',
+        2: 'Partly cloudy',
+        3: 'Overcast',
+        45: 'Fog',
+        48: 'Depositing rime fog',
+        51: 'Light drizzle',
+        53: 'Moderate drizzle',
+        55: 'Dense drizzle',
+        56: 'Freezing drizzle',
+        57: 'Freezing drizzle (dense)',
+        61: 'Slight rain',
+        63: 'Moderate rain',
+        65: 'Heavy rain',
+        66: 'Freezing rain',
+        67: 'Freezing rain (heavy)',
+        71: 'Slight snow',
+        73: 'Moderate snow',
+        75: 'Heavy snow',
+        77: 'Snow grains',
+        80: 'Slight rain showers',
+        81: 'Moderate rain showers',
+        82: 'Violent rain showers',
+        85: 'Slight snow showers',
+        86: 'Heavy snow showers',
+        95: 'Thunderstorm',
+        96: 'Thunderstorm with slight hail',
+        99: 'Thunderstorm with heavy hail'
+      };
+      return map[code] || 'Unknown';
+    }
+
+    // Fetch real weather for Bayelsa (Yenagoa coordinates) using Open-Meteo (no API key)
+    async function fetchBayelsaWeather() {
+      try {
+        // Coordinates for Yenagoa, Bayelsa State, Nigeria
+        const lat = 4.9267;
+        const lon = 6.2647;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&timezone=Africa%2FLagos`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Weather fetch failed');
+        const data = await res.json();
+        if (data && data.current_weather) {
+          const cw = data.current_weather;
+          const desc = weatherCodeToText(cw.weathercode);
+          const temp = Math.round(cw.temperature);
+          state.weather = `${desc} • ${temp}°C`;
+          state.currentTemp = temp;
+        }
+      } catch (err) {
+        state.weather = 'Weather unavailable';
+        console.warn('fetchBayelsaWeather error', err);
+      }
+    }
+
+    // --- UI State Updates ---
+    function updateUI() {
+      const crop = crops[state.currentCrop];
+      // compute growth from planted timestamp (real-time, proportional to days to harvest)
+      const plantedISO = state.cropPlantedAt[state.currentCrop];
+      let growth = state.cropGrowth[state.currentCrop] || 0;
+      if (plantedISO) {
+        const now = Date.now();
+        const plantedAtMs = new Date(plantedISO).getTime();
+        const elapsedMs = Math.max(0, now - plantedAtMs);
+        const totalMs = crop.harvestDays * 24 * 3600 * 1000;
+        growth = Math.min(1, elapsedMs / totalMs);
+        state.cropGrowth[state.currentCrop] = growth;
+        // UI planted / elapsed
+        const plantedEl = document.getElementById('plantedAt');
+        if (plantedEl) plantedEl.textContent = new Date(plantedISO).toLocaleString('en-GB', { timeZone: 'Africa/Lagos' });
+        const elapsedEl = document.getElementById('elapsed');
+        if (elapsedEl) elapsedEl.textContent = formatElapsed(elapsedMs);
+      } else {
+        // not planted: show placeholders and do NOT modify state
+        const plantedEl = document.getElementById('plantedAt');
+        if (plantedEl) plantedEl.textContent = '—';
+        const elapsedEl = document.getElementById('elapsed');
+        if (elapsedEl) elapsedEl.textContent = '—';
+      }
+      const stage = Math.floor(growth * crop.stages.length);
+      
+      document.getElementById('cropName').textContent = crop.name;
+      document.getElementById('topCrop').textContent = crop.icon + ' ' + crop.name;
+      // compute days remaining from planted timestamp (updates continuously)
+      let daysRemaining = crop.harvestDays;
+      if (plantedISO) {
+        const plantedAt = new Date(plantedISO).getTime();
+        const now = Date.now();
+        const remainingMs = Math.max(0, (crop.harvestDays * 24 * 3600 * 1000) - (now - plantedAt));
+        daysRemaining = Math.ceil(remainingMs / (24 * 3600 * 1000));
+        document.getElementById('daysToHarvest').textContent = 'Est. ' + daysRemaining + ' days to harvest';
+      } else {
+        // not planted — show hint instead of auto-setting plantedAt
+        document.getElementById('daysToHarvest').textContent = 'Not planted';
+      }
+      
+      const pct = Math.round(growth * 100);
+      document.getElementById('growthPct').textContent = pct + '%';
+      document.getElementById('growthFill').style.width = pct + '%';
+      
+      document.getElementById('growthStage').textContent = crop.stages[Math.min(stage, crop.stages.length - 1)];
+      
+      const height = growth * crop.maxHeight;
+      document.getElementById('cropHeight').textContent = height.toFixed(2) + 'm';
+      document.getElementById('cropHealth').textContent = state.cropHealth[state.currentCrop] + '%';
+      
+      // Show Nigeria (Bayelsa) local time for last sync
+      const lastSyncEl = document.getElementById('lastSync');
+      if (lastSyncEl) lastSyncEl.textContent = new Date().toLocaleTimeString('en-GB', { timeZone: 'Africa/Lagos' });
+      const moistureEl = document.getElementById('moisture');
+      if (moistureEl) moistureEl.textContent = state.moisture + '%';
+      const moistureBar = document.getElementById('moistureBar');
+      if (moistureBar) moistureBar.style.width = state.moisture + '%';
+      const irrigationEl = document.getElementById('irrigationState');
+      if (irrigationEl) irrigationEl.textContent = state.irrigation ? 'ON' : 'OFF';
+      const weatherEl = document.getElementById('weatherTxt');
+      if (weatherEl) weatherEl.textContent = state.weather;
+      const tempEl = document.getElementById('currentTemp');
+      if (tempEl) tempEl.textContent = (state.currentTemp !== null) ? (state.currentTemp + '°C') : '—';
+      const sunKpi = document.getElementById('sunEnergy');
+      if (sunKpi) {
+        // keep existing energy/solar estimate but label clearly as Sun (unchanged numeric value)
+        // you can compute/replace with real sensor data later
+        // leave content unchanged if already set
+      }
+    }
+    
+    // --- Crop Selector ---
+    document.querySelectorAll('.crop-btn').forEach(btn => {
+      btn.addEventListener('click', e => {
+        document.querySelectorAll('.crop-btn').forEach(b => b.classList.remove('selected'));
+        e.target.classList.add('selected');
+        state.currentCrop = e.target.dataset.crop;
+        // update UI for selected crop
+        updateUI();
+        // if this crop was previously planted, show its field immediately
+        if (state.cropPlanted[state.currentCrop]) {
+          createCropField();
+        } else {
+          // ensure no leftover 3D field is visible for unplanted selection
+          if (cropGroup) { scene.remove(cropGroup); cropGroup = null; }
+        }
+      });
+    });
+
+    // --- Theme toggle: persist choice across refreshes ---
+    (function(){
+      const themeToggle = document.getElementById('themeToggle');
+      function setTheme(theme){
+        document.documentElement.setAttribute('data-theme', theme);
+        document.body.setAttribute('data-theme', theme);
+        try{ localStorage.setItem('theme', theme); }catch(e){}
+      }
+      const saved = localStorage.getItem('theme') || 'light';
+      setTheme(saved);
+      if (themeToggle){
+        themeToggle.checked = saved === 'dark';
+        themeToggle.addEventListener('change', e => setTheme(e.target.checked ? 'dark' : 'light'));
+      }
+    })();
+
+    // --- Irrigation toggle ---
+    document.getElementById('irrigationBtn').addEventListener('click', () => {
+      state.irrigation = !state.irrigation;
+      document.getElementById('irrigationState').textContent = state.irrigation ? 'ON' : 'OFF';
+      saveState();
+    });
+
+    // --- Drone monitoring ---
+    let droneInterval = null;
+    document.getElementById('startDrone').addEventListener('click', () => {
+      state.monitoring = true;
+      const el = document.getElementById('forecastTxt');
+      el.textContent = 'Monitoring...';
+      droneInterval = setInterval(() => {
+        el.textContent = 'Monitoring • ' + new Date().toLocaleTimeString('en-GB', { timeZone: 'Africa/Lagos' });
+      }, 1000);
+    });
+    document.getElementById('stopDrone').addEventListener('click', () => {
+      state.monitoring = false;
+      clearInterval(droneInterval);
+      droneInterval = null;
+      document.getElementById('forecastTxt').textContent = 'No forecast run';
+    });
+
+    // --- Forecast ---
+    document.getElementById('runForecast').addEventListener('click', () => {
+      const t = document.getElementById('forecastTxt');
+      const crop = crops[state.currentCrop];
+      t.textContent = 'Running AI forecast...';
+      setTimeout(() => {
+        const days = Math.ceil((1 - state.cropGrowth[state.currentCrop]) * crop.harvestDays);
+        t.textContent = `${crop.name} ready in ${days} days • Apply 12mm irrigation`;
+      }, 1500);
+    });
+
+    // --- Nigeria (Bayelsa) real-time clock (Africa/Lagos) ---
+    function updateLocalTime() {
+      const now = new Date();
+      const opts = {
+        timeZone: 'Africa/Lagos',
+        year: 'numeric',
+        month: 'short',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      };
+      const local = now.toLocaleString('en-GB', opts);
+      const el = document.getElementById('localTime');
+      if (el) el.textContent = local;
+    }
+    updateLocalTime();
+    setInterval(updateLocalTime, 1000);
+
+    // --- Three.js Scene (Crop Growth Visualization) ---
+    const canvas = document.getElementById('three');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    function resize() {
+      const w = canvas.clientWidth;
+      const h = Math.max(window.innerHeight * 0.72, 400);
+      if (canvas.width !== w || canvas.height !== h) {
+        renderer.setSize(w, h, false);
+      }
+    }
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, 2, 0.1, 1000);
+    camera.position.set(0, 6, 12);
+    const light = new THREE.DirectionalLight(0xffffff, 1);
+    light.position.set(10, 20, 10);
+    scene.add(light);
+    scene.add(new THREE.AmbientLight(0x999999, 0.4));
+
+    // Ground
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshStandardMaterial({ color: 0x89c997, roughness: 0.9 }));
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+
+    // Crop Group (will be replaced based on selection)
+    let cropGroup = null;
+
+    // create a single plant mesh/group for reuse in rows
+    function createPlantMesh(crop, growth) {
+      const g = new THREE.Group();
+      if (state.currentCrop === 'corn') {
+        const stalk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.06, 0.08, Math.max(0.1, growth * crop.maxHeight * 0.8), 8),
+          new THREE.MeshStandardMaterial({ color: 0x228B22 })
+        );
+        stalk.position.y = (growth * crop.maxHeight * 0.4);
+        g.add(stalk);
+        const cob = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.12, 0.12, Math.max(0.05, growth * crop.maxHeight * 0.25), 8),
+          new THREE.MeshStandardMaterial({ color: crop.color })
+        );
+        cob.position.y = growth * crop.maxHeight * 0.6;
+        g.add(cob);
+      } else if (state.currentCrop === 'plantain') {
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.12, 0.15, Math.max(0.1, growth * crop.maxHeight * 0.6), 8),
+          new THREE.MeshStandardMaterial({ color: 0x8B7355 })
+        );
+        trunk.position.y = growth * crop.maxHeight * 0.3;
+        g.add(trunk);
+        for (let i = 0; i < 4; i++) {
+          const leaf = new THREE.Mesh(
+            new THREE.BoxGeometry(0.45, Math.max(0.05, growth * crop.maxHeight * 0.35), 0.08),
+            new THREE.MeshStandardMaterial({ color: 0x228B22 })
+          );
+          leaf.rotation.z = (i / 4) * Math.PI * 2;
+          leaf.position.y = growth * crop.maxHeight * 0.5;
+          g.add(leaf);
+        }
+      } else if (state.currentCrop === 'sweet-potato') {
+        const base = new THREE.Mesh(
+          new THREE.SphereGeometry(0.22, 8, 8),
+          new THREE.MeshStandardMaterial({ color: crop.color })
+        );
+        base.position.y = growth * crop.maxHeight * 0.25;
+        g.add(base);
+        for (let i = 0; i < 6; i++) {
+          const vine = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.04, 0.04, Math.max(0.05, growth * crop.maxHeight * 0.7), 8),
+            new THREE.MeshStandardMaterial({ color: 0x228B22 })
+          );
+          vine.rotation.z = Math.random() * Math.PI;
+          vine.position.set(Math.cos(i / 3 * Math.PI) * growth * crop.maxHeight * 0.35, growth * crop.maxHeight * 0.35, Math.sin(i / 3 * Math.PI) * growth * crop.maxHeight * 0.35);
+          g.add(vine);
+        }
+      } else if (state.currentCrop === 'yam') {
+        for (let i = 0; i < 2; i++) {
+          const vine = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.05, 0.05, Math.max(0.08, growth * crop.maxHeight * 1.0), 12),
+            new THREE.MeshStandardMaterial({ color: 0x228B22 })
+          );
+          vine.rotation.z = (i * Math.PI * 0.4);
+          vine.position.set(Math.cos(i * Math.PI * 0.6) * 0.15, growth * crop.maxHeight * 0.5, 0);
+          g.add(vine);
+        }
+        const tuber = new THREE.Mesh(
+          new THREE.SphereGeometry(Math.max(0.06, growth * crop.maxHeight * 0.2), 8, 8),
+          new THREE.MeshStandardMaterial({ color: crop.color })
+        );
+        tuber.position.y = growth * crop.maxHeight * 0.12;
+        g.add(tuber);
+      } else if (state.currentCrop === 'cassava') {
+        const stem = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.1, 0.12, Math.max(0.1, growth * crop.maxHeight * 0.8), 8),
+          new THREE.MeshStandardMaterial({ color: 0x8B7355 })
+        );
+        stem.position.y = growth * crop.maxHeight * 0.4;
+        g.add(stem);
+        for (let i = 0; i < 5; i++) {
+          const leaf = new THREE.Mesh(
+            new THREE.BoxGeometry(0.32, Math.max(0.04, growth * crop.maxHeight * 0.28), 0.06),
+            new THREE.MeshStandardMaterial({ color: 0x228B22 })
+          );
+          leaf.rotation.z = (i / 5) * Math.PI * 2;
+          leaf.position.y = growth * crop.maxHeight * 0.65;
+          g.add(leaf);
+        }
+      }
+      return g;
+    }
+    
+    // helper: create a text sprite for labeling rows
+    function createLabelSprite(text) {
+      const canvas = document.createElement('canvas');
+      const size = 256;
+      canvas.width = size;
+      canvas.height = size / 4;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.font = '28px sans-serif';
+      ctx.fillStyle = '#e6fffa';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(4, 1, 1);
+      return sprite;
+    }
+
+    // create rows/field of plants labeled by crop name
+    function createCropField() {
+      if (cropGroup) scene.remove(cropGroup);
+      const crop = crops[state.currentCrop];
+      // if this crop is not planted, do nothing (clear field)
+      if (!state.cropPlanted[state.currentCrop]) {
+        cropGroup = null;
+        return;
+      }
+      const growth = state.cropGrowth[state.currentCrop] || 0.001;
+      cropGroup = new THREE.Group();
+
+      const rows = 3;           // number of rows
+      const perRow = 8;        // plants per row
+      const spacingX = 1.4;    // spacing between plants
+      const spacingZ = 1.6;    // spacing between rows
+      const startX = -((perRow - 1) * spacingX) / 2;
+      const startZ = -((rows - 1) * spacingZ) / 2;
+
+      for (let r = 0; r < rows; r++) {
+        const rowGroup = new THREE.Group();
+        for (let c = 0; c < perRow; c++) {
+          const plant = createPlantMesh(crop, growth);
+          plant.position.set(startX + c * spacingX, 0, startZ + r * spacingZ);
+          rowGroup.add(plant);
+        }
+        cropGroup.add(rowGroup);
+
+        // add a label at the center of the row
+        const label = createLabelSprite(crop.name);
+        label.position.set(0, 0.1 + crop.maxHeight + 0.2, startZ + r * spacingZ);
+        cropGroup.add(label);
+      }
+
+      // small adjustment so plants sit properly on ground
+      cropGroup.position.y = 0;
+      scene.add(cropGroup);
+    }
+
+    // Initial crop: do not auto-plant; only show UI
+    if (state.cropPlanted[state.currentCrop]) createCropField();
+
+    // Animation loop
+    let t = 0;
+    function animate() {
+      resize();
+      t += 0.01;
+      camera.position.x = Math.sin(t * 0.3) * 12;
+      camera.position.z = Math.cos(t * 0.3) * 12;
+      camera.lookAt(0, 3, 0);
+
+      if (cropGroup) {
+        cropGroup.rotation.y += 0.005;
+      }
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // --- Real-time growth based on planted timestamp ---
+    // update UI every second for real-time readout; rebuild 3D model less frequently
+    setInterval(() => {
+      // recompute growth from planted time and update UI
+      updateUI();
+      state.lastSync = new Date();
+    }, 1000);
+
+    // update health & moisture and refresh 3D model every 10 seconds
+    setInterval(() => {
+      // health changes slowly — scale by small step per interval
+      const healthVariance = state.irrigation ? 0.2 : -0.1;
+      state.cropHealth[state.currentCrop] = Math.max(50, Math.min(100, Math.round(state.cropHealth[state.currentCrop] + healthVariance)));
+      // moisture changes slowly
+      state.moisture = Math.max(10, Math.min(90, Math.round(state.moisture + (state.irrigation ? 1 : -0.3))));
+      // only update 3D field if current crop is planted
+      if (state.cropPlanted[state.currentCrop]) createCropField();
+      updateUI();
+      // persist periodic changes (health / moisture / growth)
+      saveState();
+    }, 10000);
+    
+    // Update Nigeria local time display every second
+    setInterval(() => {
+      document.getElementById('lastSync').textContent = new Date().toLocaleTimeString('en-GB', { timeZone: 'Africa/Lagos' });
+    }, 1000);
+
+    // Fetch Bayelsa weather on load and every 10 minutes
+    fetchBayelsaWeather();
+    setInterval(fetchBayelsaWeather, 10 * 60 * 1000);
+
+    // Initial UI update
+    updateUI();
+    updateUserDisplay();
+    // if current crop is planted, ensure 3D field is shown on load
+    if (state.cropPlanted[state.currentCrop]) createCropField();
+
+    // visual and UI feedback when a crop is planted
+    function showPlantFeedback(cropKey) {
+      const toast = document.getElementById('plantToast');
+      if (toast && crops[cropKey]) {
+        toast.textContent = `${crops[cropKey].icon} ${crops[cropKey].name} planted`;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 3000);
+      }
+
+      // quick 3D pulse on the field to indicate planting
+      if (cropGroup) {
+        try {
+          cropGroup.scale.set(1.03,1.03,1.03);
+          setTimeout(() => { if (cropGroup) cropGroup.scale.set(1,1,1); }, 350);
+        } catch(e) {}
+      }
+
+      // temporary change of Plant button to indicate success
+      const plantBtn = document.getElementById('plantBtn');
+      if (plantBtn) {
+        const orig = plantBtn.textContent;
+        plantBtn.textContent = 'Planted ✓';
+        plantBtn.classList.add('active');
+        setTimeout(() => { plantBtn.textContent = orig; plantBtn.classList.remove('active'); }, 2800);
+      }
+    }
+
+    // Plant button: plant currently selected crop (rows) and set planted timestamp
+    (function(){
+      const plantBtn = document.getElementById('plantBtn');
+      if (!plantBtn) return;
+      plantBtn.addEventListener('click', async () => {
+        const cropKey = state.currentCrop;
+        // record planted timestamp (only if not already planted)
+        if (!state.cropPlanted[cropKey]) {
+          state.cropPlantedAt[cropKey] = new Date().toISOString();
+          state.cropPlanted[cropKey] = true;
+          // initialize growth at a tiny epsilon so models scale up immediately
+          state.cropGrowth[cropKey] = 0.001;
+        }
+        createCropField();
+        updateUI();
+        // show planting signification / feedback
+        showPlantFeedback(cropKey);
+        // persist planting
+        saveState();
+
+        // notify Formspree (send planting details to your form)
+        try {
+          const storedUser = localStorage.getItem('amatariUser');
+          const user = storedUser ? JSON.parse(storedUser) : {};
+          const payload = {
+            name: user.fullname || '',
+            email: user.email || '',
+            phone: user.phone || '',
+            package: user.package || '',
+            crop: crops[cropKey].name,
+            cropKey,
+            plantedAt: state.cropPlantedAt[cropKey] || new Date().toISOString(),
+            message: `${crops[cropKey].name} planted by ${user.fullname || user.email || 'Unknown'} — package: ${user.package || 'N/A'} — phone: ${user.phone || 'N/A'}`
+          };
+
+          const res = await fetch('https://formspree.io/f/xkgdqnkz', {
+            method: 'POST',
+            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) {
+            console.warn('Formspree response not OK', res.status);
+          } else {
+            // optional: you can parse response.json() if needed
+            console.log('Formspree notified');
+          }
+        } catch (err) {
+          console.warn('Formspree error', err);
+        }
+        // update planted list UI if present
+        if (typeof renderPlantedList === 'function') renderPlantedList();
+       });
+     })();
+  </script>
+  <!-- Footer -->
+  <footer style="position:fixed;left:12px;bottom:10px;font-size:12px;color:var(--muted)">
+    Amatari Farm Ltd • 2025
+  </footer>
+</body>
+</html>

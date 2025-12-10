@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Amatari Farm Ltd — Sign Up</title>
+  <!-- favicon (inline SVG) -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect fill='%2300b37e' width='44' height='44' rx='8'/%3E%3Ccircle cx='22' cy='22' r='6' fill='%23fff' opacity='0.9'/%3E%3Cpath d='M22 16v12M16 22h12' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <meta name="description" content="Create an account on Amatari Farm Ltd digital farming dashboard" />
+  <style>
+    :root{
+      --bg:#f6fbf8; --card:#ffffff; --accent:#00b37e; --muted:#6b7280; --glass: rgba(255,255,255,0.6);
+    }
+    /* apply theme variables at the root so all elements inherit correctly */
+    :root[data-theme="dark"]{--bg:#0b0f12;--card:rgba(255,255,255,0.04);--accent:#3ee7b1;--muted:#9aa4ad;--glass: rgba(255,255,255,0.03)}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    html,body{height:100%;margin:0;background:var(--bg);color:var(--muted)}
+    /* make dark mode cover the whole viewport with a fixed background
+       (we set the data-theme on the html element too so variables are available to all) */
+    body[data-theme="dark"], :root[data-theme="dark"] body{
+      background:
+        radial-gradient(800px 400px at 10% 10%, rgba(62,231,177,0.06), transparent 18%),
+        linear-gradient(180deg,#051017 0%, #071018 40%, #0b0f12 100%);
+      background-attachment: fixed;
+      background-size: cover;
+      color: var(--muted);
+    }
+    /* ensure full-height when theme applied */
+    html, body { min-height:100%; height:100%; }
+    
+    .signup-container{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+    .signup-box{background:var(--card);border-radius:16px;box-shadow:0 12px 32px rgba(2,6,23,0.12);padding:40px;max-width:420px;width:100%}
+    
+    .logo-section{display:flex;align-items:center;gap:12px;margin-bottom:32px;justify-content:center}
+    .logo{width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#2fb1ff);box-shadow:0 6px 18px rgba(2,6,23,0.12)}
+    .brand-text{display:flex;flex-direction:column}
+    .brand-title{font-weight:700;font-size:18px;color:var(--muted)}
+    .brand-desc{font-size:12px;color:var(--muted)}
+    
+    .form-group{margin-bottom:16px;display:flex;flex-direction:column;gap:6px}
+    .form-group label{font-weight:600;font-size:14px;color:var(--muted)}
+    .form-group input{padding:12px;border:1px solid rgba(0,0,0,0.1);border-radius:10px;font-size:14px;background:var(--bg);color:var(--muted);transition:border-color 0.2s}
+    [data-theme="dark"] .form-group input{border-color:rgba(255,255,255,0.1)}
+    .form-group input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,179,126,0.1)}
+    
+    .password-group{position:relative}
+    .toggle-password{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);font-size:18px;padding:4px;transition:opacity 0.2s}
+    .toggle-password:hover{opacity:0.7}
+    
+    .terms{display:flex;align-items:flex-start;gap:8px;margin-bottom:20px;font-size:12px}
+    .terms input{width:16px;height:16px;cursor:pointer;margin-top:2px}
+    .terms-text{color:var(--muted)}
+    .terms a{color:var(--accent);text-decoration:none}
+    .terms a:hover{text-decoration:underline}
+    
+    .signup-btn{width:100%;padding:12px;background:linear-gradient(135deg,var(--accent),#00a86a);color:#ffffff;border:none;border-radius:10px;font-weight:600;font-size:15px;cursor:pointer;transition:opacity 0.2s}
+    .signup-btn:hover{opacity:0.9}
+    .signup-btn:active{opacity:0.8}
+    .signup-btn:disabled{opacity:0.5;cursor:not-allowed}
+    
+    [data-theme="dark"] .signup-btn{
+      box-shadow:0 0 20px rgba(62,231,177,0.4);
+    }
+    [data-theme="dark"] .signup-btn:hover{
+      box-shadow:0 0 30px rgba(62,231,177,0.6);
+    }
+    [data-theme="dark"] .signup-btn:active{
+      box-shadow:0 0 25px rgba(62,231,177,0.5);
+    }
+    
+    .login-link{text-align:center;margin-top:20px;font-size:13px}
+    .login-link a{color:var(--accent);text-decoration:none;font-weight:600}
+    .login-link a:hover{text-decoration:underline}
+    
+    [data-theme="dark"] .login-link a{
+      text-shadow:0 0 8px rgba(62,231,177,0.5);
+    }
+    [data-theme="dark"] .login-link a:hover{
+      text-shadow:0 0 12px rgba(62,231,177,0.8);
+    }
+    
+    .error{color:#ef4444;font-size:12px;margin-top:4px;display:none}
+    .error.show{display:block}
+    
+    .success{color:var(--accent);font-size:13px;padding:12px;background:rgba(0,179,126,0.1);border-radius:8px;margin-bottom:16px;display:none}
+    .success.show{display:block}
+    
+    .theme-toggle{position:fixed;top:20px;right:20px}
+    .theme-toggle input{display:none}
+    .theme-pill{padding:8px 12px;border-radius:999px;background:var(--card);cursor:pointer;border:1px solid rgba(0,0,0,0.1);font-size:12px;font-weight:600;color:var(--muted)}
+    [data-theme="dark"] .theme-pill{border-color:rgba(255,255,255,0.1)}
+    [data-theme="dark"] .theme-pill{
+      background:rgba(62,231,177,0.08);
+      border-color:rgba(62,231,177,0.3);
+      color:var(--accent);
+      box-shadow:0 0 12px rgba(62,231,177,0.3);
+      transition:all 0.2s;
+    }
+    [data-theme="dark"] .theme-pill:hover{
+      background:rgba(62,231,177,0.15);
+      box-shadow:0 0 20px rgba(62,231,177,0.5);
+      border-color:var(--accent);
+    }
+    
+    @media(max-width:480px){
+      .signup-box{padding:30px 20px}
+      .logo-section{margin-bottom:24px}
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <div class="theme-toggle">
+    <label style="display:flex;gap:8px;align-items:center">
+      <input type="checkbox" id="themeToggle">
+      <span class="theme-pill">Dark Mode</span>
+    </label>
+  </div>
+
+  <div class="signup-container">
+    <div class="signup-box">
+      <!-- brand/logo at top -->
+      <div class="logo-section">
+        <div class="logo" aria-hidden>
+          <!-- inline logo SVG -->
+          <svg role="img" width="52" height="52" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect rx="10" width="64" height="64" fill="#00b37e"/>
+            <path d="M32 18c-6 0-10 5-10 10s4 10 10 10 10-5 10-10-4-10-10-10zm0 4a6 6 0 110 12 6 6 0 010-12z" fill="#fff" opacity="0.95"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">Amatari Farm Ltd</div>
+          <div class="brand-desc">Create your account</div>
+        </div>
+      </div>
+
+      <div class="success" id="successMsg">Account created successfully! Redirecting...</div>
+
+      <form id="signupForm">
+        <div class="form-group">
+          <label for="fullname">Full Name</label>
+          <input type="text" id="fullname" name="fullname" placeholder="John Doe" required>
+          <div class="error" id="fullnameError"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" name="email" placeholder="you@example.com" required>
+          <div class="error" id="emailError"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Phone Number</label>
+          <input type="tel" id="phone" name="phone" placeholder="+234 (0) 800 000 0000" required>
+          <div class="error" id="phoneError"></div>
+        </div>
+
+        <!-- Package selection -->
+        <div class="form-group">
+          <label>Package</label>
+          <div style="display:flex;gap:12px;align-items:center">
+            <label><input type="radio" name="package" value="regular" id="pkgRegular" checked> Regular — ₦80,000</label>
+            <label><input type="radio" name="package" value="premium" id="pkgPremium"> Premium — ₦120,000</label>
+          </div>
+          <div class="muted small" style="margin-top:8px">Package contents (per selection) — shows summary below</div>
+          <div id="packageSummary" style="margin-top:8px;padding:8px;border-radius:8px;background:var(--glass);font-size:13px">
+            <!-- populated by JS -->
+          </div>
+        </div>
+
+        <!-- Payment section -->
+        <div class="form-group" id="paymentSection" aria-live="polite">
+          <label>Payment</label>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <div id="priceDisplay" style="font-weight:700;color:var(--muted)">Amount: ₦80,000</div>
+            <button type="button" id="payBtn" class="signup-btn" style="width:auto;padding:8px 14px">Pay Now</button>
+            <button type="button" id="bankBtn" class="signup-btn" style="width:auto;padding:8px 14px;background:transparent;color:var(--muted);border:1px solid rgba(0,0,0,0.06)">Bank Transfer</button>
+          </div>
+          <div class="muted small" id="paymentStatus" style="margin-top:8px">Not paid</div>
+          <div id="bankDetails" style="margin-top:10px;padding:10px;border-radius:8px;background:var(--glass);display:none">
+            <div style="font-weight:700;margin-bottom:6px">Bank transfer details</div>
+            <div style="font-size:13px;color:var(--muted)">Account name: <strong id="bankAcctName">Amatari Farm Ltd</strong></div>
+            <div style="font-size:13px;color:var(--muted)">Bank: <strong id="bankName">Example Bank</strong></div>
+            <div style="font-size:13px;color:var(--muted)">Account no: <strong id="bankAcctNo">0123456789</strong></div>
+            <div style="margin-top:8px;font-size:13px;color:var(--muted)">After making the transfer, enter the bank transaction reference below and click "Submit Transfer".</div>
+            <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+              <input id="bankRef" placeholder="Enter bank transaction ref" style="padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.08);flex:1">
+              <button type="button" id="submitBankBtn" class="signup-btn" style="width:auto;padding:8px 12px">Submit Transfer</button>
+            </div>
+            <div id="bankNotice" style="margin-top:8px;font-size:12px;color:var(--muted)">Transfers are reviewed manually. Your account will be created after verification.</div>
+          </div>
+          <!-- hidden fields used by the form to record payment status -->
+          <input type="hidden" id="paymentCompleted" name="paymentCompleted" value="false">
+          <input type="hidden" id="transactionRef" name="transactionRef" value="">
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="password-group">
+            <input type="password" id="password" name="password" placeholder="••••••••" required>
+            <button type="button" id="togglePassword" class="toggle-password" title="Show password">👁️</button>
+          </div>
+          <div class="error" id="passwordError"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword">Confirm Password</label>
+          <div class="password-group">
+            <input type="password" id="confirmPassword" name="confirmPassword" placeholder="••••••••" required>
+            <button type="button" class="toggle-password" id="toggleConfirmPassword" title="Show password">👁️</button>
+          </div>
+          <div class="error" id="confirmPasswordError"></div>
+        </div>
+
+        <label class="terms">
+          <input type="checkbox" id="termsAgree" name="termsAgree" required>
+          <span class="terms-text">I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></span>
+        </label>
+
+        <button type="submit" class="signup-btn">Create Account</button>
+        <div class="error" id="formError"></div>
+      </form>
+
+      <div class="login-link">
+        Already have an account? <a href="login.html">Sign in</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Theme toggle (set attribute on html and body so CSS vars are available everywhere) ---
+    const themeToggle = document.getElementById('themeToggle');
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme); // html
+      document.body.setAttribute('data-theme', theme); // body (for body[data-theme="dark"] rules)
+      localStorage.setItem('theme', theme);
+    }
+    themeToggle.addEventListener('change', e => setTheme(e.target.checked ? 'dark' : 'light'));
+
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    setTheme(savedTheme);
+    themeToggle.checked = savedTheme === 'dark';
+
+    // --- Package definitions ---
+    const packages = {
+      regular: {
+        description: 'Regular package',
+        price: 80000,
+        priceLabel: '₦80,000',
+        contents: { 'sweet-potato': 1, 'corn': 1, 'cassava': 1, 'plantain': 2, 'yam': 7 }
+      },
+      premium: {
+        description: 'Premium package',
+        price: 120000,
+        priceLabel: '₦120,000',
+        contents: { 'sweet-potato': 3, 'corn': 3, 'cassava': 3, 'plantain': 4, 'yam': 9 }
+      }
+    };
+
+    function renderPackageSummary(type = 'regular') {
+      const summaryEl = document.getElementById('packageSummary');
+      if (!summaryEl) return;
+      const pkg = packages[type];
+      const lines = Object.entries(pkg.contents).map(([key, qty]) => {
+        const name = ( { 'sweet-potato':'Sweet Potato','corn':'Corn','cassava':'Cassava','plantain':'Plantain','yam':'Yam' } )[key] || key;
+        // use "bag", "bunch" or "tubas" wording
+        let unit = 'units';
+        if (['sweet-potato','corn','cassava'].includes(key)) unit = qty === 1 ? 'bag' : 'bags';
+        if (key === 'plantain') unit = qty === 1 ? 'bunch' : 'bunches';
+        if (key === 'yam') unit = qty === 1 ? 'tuba' : 'tubas';
+        return `<div style="display:flex;justify-content:space-between"><div>${name}</div><div style="font-weight:700">${qty} ${unit}</div></div>`;
+      });
+      summaryEl.innerHTML = `
+        <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px">
+          <div>${pkg.description}</div>
+          <div style="color:var(--accent)">${pkg.priceLabel}</div>
+        </div>
+        ${lines.join('')}
+      `;
+    }
+
+    // initialize package summary and wire radio changes
+    (function(){
+      renderPackageSummary('regular');
+      document.getElementById('pkgRegular').addEventListener('change', ()=> renderPackageSummary('regular'));
+      document.getElementById('pkgPremium').addEventListener('change', ()=> renderPackageSummary('premium'));
+    })();
+    
+    // update price display when package changes
+    function updatePriceDisplay(type = 'regular') {
+      const priceEl = document.getElementById('priceDisplay');
+      if (!priceEl) return;
+      const priceLabel = packages[type]?.priceLabel || '₦0';
+      priceEl.textContent = 'Amount: ' + priceLabel;
+      // reset payment status when package changes
+      document.getElementById('paymentCompleted').value = 'false';
+      document.getElementById('transactionRef').value = '';
+      const status = document.getElementById('paymentStatus');
+      if (status) status.textContent = 'Not paid';
+    }
+    document.getElementById('pkgRegular').addEventListener('change', ()=> updatePriceDisplay('regular'));
+    document.getElementById('pkgPremium').addEventListener('change', ()=> updatePriceDisplay('premium'));
+
+    // Load Paystack inline script (if you prefer another gateway replace this integration)
+    (function loadPaystack(){
+      if (window.PaystackPop) return;
+      const s = document.createElement('script');
+      s.src = 'https://js.paystack.co/v1/inline.js';
+      s.async = true;
+      document.head.appendChild(s);
+    })();
+
+    // Pay button handler — replace PUBLIC_KEY with your Paystack public key
+    document.getElementById('payBtn').addEventListener('click', async () => {
+      const pkg = document.querySelector('input[name="package"]:checked')?.value || 'regular';
+      const amountNaira = packages[pkg]?.price || 0;
+      if (!amountNaira || amountNaira <= 0) {
+        alert('Invalid package price');
+        return;
+      }
+
+      // ensure user has entered at least name/email/phone so payment metadata is meaningful
+      const fullname = document.getElementById('fullname').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      if (!fullname || !email || !phone) {
+        document.getElementById('formError').textContent = 'Please enter name, email and phone before paying';
+        document.getElementById('formError').classList.add('show');
+        return;
+      }
+
+      // wait for Paystack script to load
+      if (!window.PaystackPop) {
+        await new Promise(resolve => {
+          const check = setInterval(()=>{ if (window.PaystackPop){ clearInterval(check); resolve(); } }, 100);
+          setTimeout(resolve, 5000);
+        });
+      }
+
+      const handler = window.PaystackPop && window.PaystackPop.setup ? window.PaystackPop.setup({
+        key: 'YOUR_PAYSTACK_PUBLIC_KEY', // TODO: replace with your Paystack public key
+        email: email,
+        amount: amountNaira * 100, // in kobo
+        currency: 'NGN',
+        metadata: {
+          fullname,
+          phone,
+          package: pkg
+        },
+        callback: function(response){
+          // successful payment
+          document.getElementById('paymentCompleted').value = 'true';
+          document.getElementById('transactionRef').value = response.reference || '';
+          const status = document.getElementById('paymentStatus');
+          if (status) status.textContent = 'Paid ✓ Ref: ' + (response.reference||'');
+          // after successful payment, submit the form programmatically
+          const evt = new Event('submit', { bubbles: true, cancelable: true });
+          document.getElementById('signupForm').dispatchEvent(evt);
+        },
+        onClose: function(){
+          // user closed payment modal
+          const status = document.getElementById('paymentStatus');
+          if (status) status.textContent = 'Payment cancelled';
+        }
+      }) : null;
+
+      if (!handler) {
+        alert('Payment service not available. Please try again later.');
+      }
+    });
+
+    // Bank transfer flow (manual)
+    (function(){
+      const bankBtn = document.getElementById('bankBtn');
+      const bankDetails = document.getElementById('bankDetails');
+      const submitBankBtn = document.getElementById('submitBankBtn');
+      const bankRefInput = document.getElementById('bankRef');
+      const paymentStatus = document.getElementById('paymentStatus');
+
+      if (bankBtn && bankDetails) {
+        bankBtn.addEventListener('click', () => {
+          // toggle bank details panel
+          bankDetails.style.display = bankDetails.style.display === 'none' ? 'block' : 'none';
+        });
+      }
+
+      if (submitBankBtn && bankRefInput) {
+        submitBankBtn.addEventListener('click', () => {
+          const ref = bankRefInput.value.trim();
+          if (!ref) {
+            paymentStatus.textContent = 'Enter transaction reference before submitting';
+            return;
+          }
+          // mark payment as pending/completed depending on your flow.
+          // Here we set as "paid" client-side and record the transaction ref.
+          document.getElementById('paymentCompleted').value = 'true';
+          document.getElementById('transactionRef').value = ref;
+          paymentStatus.textContent = 'Bank transfer submitted — Ref: ' + ref;
+          // optional: hide bank details after submit
+          bankDetails.style.display = 'none';
+
+          // optionally send transfer info to Formspree for your notification
+          try {
+            const storedUser = localStorage.getItem('amatariUser');
+            const user = storedUser ? JSON.parse(storedUser) : {};
+            const pkg = document.querySelector('input[name="package"]:checked')?.value || 'regular';
+            const payload = {
+              name: user.fullname || document.getElementById('fullname').value || '',
+              email: user.email || document.getElementById('email').value || '',
+              phone: user.phone || document.getElementById('phone').value || '',
+              package: pkg,
+              payment_method: 'bank_transfer',
+              transactionRef: ref,
+              message: `Bank transfer submitted for ${packages[pkg].description} — Ref: ${ref}`
+            };
+            fetch('https://formspree.io/f/xkgdqnkz', {
+              method: 'POST',
+              headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            }).catch(()=>{ /* ignore network errors */ });
+          } catch(e){}
+
+          // submit the signup form programmatically to continue flow (signup handler enforces paymentComplete)
+          const evt = new Event('submit', { bubbles: true, cancelable: true });
+          document.getElementById('signupForm').dispatchEvent(evt);
+        });
+      }
+    })();
+    
+    // Modify signup submit to require successful payment before creating account
+    (function enforcePaymentOnSubmit(){
+      const origHandler = signupForm.onsubmit; // none in this file, but keep reference
+      signupForm.addEventListener('submit', function(e){
+        // if this event is triggered by programmatic dispatch after successful payment,
+        // let the existing submit handler run (it will run after this listener since added earlier).
+        // Here we just block manual submit if payment not complete.
+        const paid = document.getElementById('paymentCompleted')?.value === 'true';
+        if (!paid) {
+          e.preventDefault();
+          document.getElementById('formError').textContent = 'Please complete payment before creating account (click Pay Now).';
+          document.getElementById('formError').classList.add('show');
+          return false;
+        }
+        // otherwise allow normal submit flow to continue
+        return true;
+      }, true); // capture to run before other submit listeners
+    })();
+
+    // --- Toggle password visibility ---
+    (function(){
+      const toggle = document.getElementById('togglePassword');
+      const input = document.getElementById('password');
+      if (!toggle || !input) return;
+      toggle.addEventListener('click', e => {
+        e.preventDefault();
+        const type = input.type === 'password' ? 'text' : 'password';
+        input.type = type;
+        toggle.textContent = type === 'password' ? '👁️' : '🙈';
+        toggle.setAttribute('aria-pressed', String(type !== 'password'));
+      });
+    })();
+    
+    // --- Signup form handler ---
+    const signupForm = document.getElementById('signupForm');
+    signupForm.addEventListener('submit', e => {
+      e.preventDefault();
+      
+      const fullname = document.getElementById('fullname').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const password = document.getElementById('password').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+      const termsAgree = document.getElementById('termsAgree').checked;
+      const packageType = document.querySelector('input[name="package"]:checked')?.value || 'regular';
+      
+      // Clear errors
+      document.querySelectorAll('.error').forEach(el => el.classList.remove('show'));
+      document.getElementById('formError').classList.remove('show');
+      
+      let valid = true;
+      
+      // Validate full name
+      if (!fullname) {
+        document.getElementById('fullnameError').textContent = 'Full name is required';
+        document.getElementById('fullnameError').classList.add('show');
+        valid = false;
+      } else if (fullname.length < 3) {
+        document.getElementById('fullnameError').textContent = 'Full name must be at least 3 characters';
+        document.getElementById('fullnameError').classList.add('show');
+        valid = false;
+      }
+      
+      // Validate email
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!email) {
+        document.getElementById('emailError').textContent = 'Email is required';
+        document.getElementById('emailError').classList.add('show');
+        valid = false;
+      } else if (!emailRegex.test(email)) {
+        document.getElementById('emailError').textContent = 'Enter a valid email';
+        document.getElementById('emailError').classList.add('show');
+        valid = false;
+      }
+      
+      // Validate phone
+      if (!phone) {
+        document.getElementById('phoneError').textContent = 'Phone number is required';
+        document.getElementById('phoneError').classList.add('show');
+        valid = false;
+      }
+      
+      // Validate password (only length requirement)
+      if (!password) {
+        document.getElementById('passwordError').textContent = 'Password is required';
+        document.getElementById('passwordError').classList.add('show');
+        valid = false;
+      } else if (password.length < 6) {
+        document.getElementById('passwordError').textContent = 'Password must be at least 6 characters';
+        document.getElementById('passwordError').classList.add('show');
+        valid = false;
+      }
+      
+      // Validate confirm password
+      if (!confirmPassword) {
+        document.getElementById('confirmPasswordError').textContent = 'Please confirm your password';
+        document.getElementById('confirmPasswordError').classList.add('show');
+        valid = false;
+      } else if (password !== confirmPassword) {
+        document.getElementById('confirmPasswordError').textContent = 'Passwords do not match';
+        document.getElementById('confirmPasswordError').classList.add('show');
+        valid = false;
+      }
+      
+      // Validate terms
+      if (!termsAgree) {
+        document.getElementById('formError').textContent = 'You must agree to the Terms of Service';
+        document.getElementById('formError').classList.add('show');
+        valid = false;
+      }
+      
+      if (!valid) return;
+      
+      // Mock account creation
+      console.log('Signup attempt:', {fullname, email, phone, packageType});
+      
+      const btn = signupForm.querySelector('.signup-btn');
+      const origText = btn.textContent;
+      btn.textContent = 'Creating account...';
+      btn.disabled = true;
+      
+      setTimeout(() => {
+        // Store user data in localStorage (mock)
+        const user = {
+          fullname, email, phone,
+          package: packageType,
+          packageContents: packages[packageType].contents,
+          createdAt: new Date().toISOString()
+        };
+         localStorage.setItem('amatariUser', JSON.stringify(user));
+         // Store password (note: in production, use secure backend authentication)
+         localStorage.setItem('amatariPassword_' + email, password);
+         localStorage.setItem('rememberEmail', email);
+         
+         // Show success message
+         document.getElementById('successMsg').classList.add('show');
+         
+         // Redirect to login after 2 seconds
+         setTimeout(() => {
+           window.location.href = 'login.html';
+         }, 2000);
+       }, 1500);
+     });
+  </script>
+  <!-- Footer -->
+  <footer style="position:fixed;left:12px;bottom:10px;font-size:12px;color:var(--muted)">
+    Amatari Farm Ltd • 2025
+  </footer>
+</body>
+</html>
